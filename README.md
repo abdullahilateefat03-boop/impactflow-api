@@ -14,8 +14,10 @@ This repository provides backend services for:
 
 ## Features
 
-- Wallet authentication
-- Role-based access control
+- Wallet authentication via Stellar wallet signature verification
+- JWT-based session issuance
+- In-memory session handling
+- Role-based access control (planned)
 - Campaign APIs
 - Beneficiary onboarding
 - Milestone approval workflow
@@ -24,52 +26,133 @@ This repository provides backend services for:
 
 ## Tech Stack
 
-- NestJS
-- PostgreSQL
-- Redis
-- TypeORM
+- Node.js
+- Express
+- TypeScript
 - JWT
-- Docker
+- Stellar SDK
 
 ## Getting Started
 
 ```bash
 git clone https://github.com/impactflowlabs/impactflow-api.git
-
 cd impactflow-api
-
 npm install
-
-npm run start:dev
+cp .env.example .env
+npm run dev
 ```
 
 ## Environment Variables
 
 ```env
 DATABASE_URL=
-JWT_SECRET=
+JWT_SECRET=your-super-secret-key
 REDIS_URL=
-STELLAR_RPC_URL=
+STELLAR_RPC_URL=https://horizon-testnet.stellar.org
 CONTRACT_ID=
 ```
 
-## API Modules
+## Wallet Authentication API
+
+### Request a challenge
+
+POST `/auth/challenge`
+
+Request body:
+
+```json
+{
+  "publicKey": "G..."
+}
+```
+
+Response:
+
+```json
+{
+  "publicKey": "G...",
+  "challenge": "ImpactFlow wallet authentication ...",
+  "expiresAt": 1680000000000
+}
+```
+
+### Verify a signature and get a JWT
+
+POST `/auth/verify`
+
+Request body:
+
+```json
+{
+  "publicKey": "G...",
+  "signature": "Base64SignatureHere"
+}
+```
+
+Response:
+
+```json
+{
+  "token": "eyJ...",
+  "expiresIn": 3600,
+  "publicKey": "G..."
+}
+```
+
+### Get authenticated user info
+
+GET `/auth/me`
+
+Headers:
+
+```http
+Authorization: Bearer <token>
+```
+
+Response:
+
+```json
+{
+  "publicKey": "G...",
+  "authMethod": "wallet"
+}
+```
+
+### Logout
+
+POST `/auth/logout`
+
+Headers:
+
+```http
+Authorization: Bearer <token>
+```
+
+Response:
+
+```json
+{
+  "status": "logged out"
+}
+```
+
+## Project Structure
 
 ```bash
 src/
  ├── auth/
- ├── campaigns/
- ├── beneficiaries/
- ├── milestones/
- ├── governance/
- ├── analytics/
- └── notifications/
+ │   ├── auth.controller.ts
+ │   ├── auth.service.ts
+ │   ├── session.service.ts
+ │   ├── stellar.utils.ts
+ │   └── types.ts
+ ├── middleware/
+ │   └── jwt.middleware.ts
+ ├── app.ts
+ └── server.ts
 ```
 
-## Future Features
+## Notes
 
-- AI fraud detection
-- On-chain indexing
-- Notification engine
-- Advanced analytics
-- Impact scoring
+- `JWT_SECRET` must be set in `.env` for secure token signing.
+- This implementation uses an in-memory session store; replace with Redis or database storage for production.
